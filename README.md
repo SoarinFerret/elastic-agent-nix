@@ -10,7 +10,7 @@ x86_64-linux only. The agent version is pinned in `pkgs/elastic-agent/sources.js
 
 ```nix
 {
-  inputs.elastic-agent.url = "github:<you>/elastic-agent-nix";
+  inputs.elastic-agent.url = "github:SoarinFerret/elastic-agent-nix";
   # inputs.elastic-agent.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, elastic-agent, ... }: {

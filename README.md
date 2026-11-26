@@ -90,3 +90,9 @@ applied, and that a forced upgrade from Fleet is rejected (`UPG_FAILED`) with th
 binaries untouched. It needs about 8 GB of RAM and takes about 3 minutes once
 the images are cached.
 
+
+## License
+
+The Nix code in this repository is MIT licensed; see [LICENSE](LICENSE).
+Elastic Agent itself, which this flake downloads, is distributed by Elastic under
+the [Elastic License 2.0](https://www.elastic.co/licensing/elastic-license).

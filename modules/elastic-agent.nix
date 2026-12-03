@@ -146,6 +146,9 @@ in
       # Never let the agent consider itself "installed" (which would let
       # Fleet replace the binaries).
       "r ${stateDir}/.installed - - - -"
+      # The journald input runs journalctl from /usr/bin by default
+      # (`journalctl_path`), which NixOS doesn't have.
+      "L+ /usr/bin/journalctl - - - - ${config.systemd.package}/bin/journalctl"
     ];
 
     systemd.services.elastic-agent = {

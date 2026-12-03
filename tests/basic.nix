@@ -24,6 +24,8 @@
 
     machine.succeed("test -d /opt/Elastic/Agent")
     machine.succeed("systemctl cat elastic-agent.service")
+    # Where the journald input looks for journalctl by default.
+    machine.succeed("/usr/bin/journalctl --version")
 
     # The CLI wrapper points at the same state directory as the daemon.
     machine.succeed("elastic-agent version --binary-only")

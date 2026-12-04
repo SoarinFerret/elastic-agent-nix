@@ -43,8 +43,8 @@ must allow it yourself.
   `elastic-agent.yml`, logs, and so on) is in `/opt/Elastic/Agent`, passed via
   `--path.home`, `--path.config`, `--path.logs` and `--path.downloads`. Elastic
   Defend only runs from that path.
-- On first start, `ExecStartPre` runs `elastic-agent enroll`. The token is read
-  through systemd `LoadCredential`, so it never enters the store.
+- On first start, the service runs `elastic-agent enroll`. The token file is read
+  at runtime, so it never enters the store, and it isn't needed once enrolled.
 - The agent is never "installed": the `.installed` marker is never created, and
   tmpfiles removes it if it appears. Fleet therefore reports the agent as not
   upgradeable, the same as deb/rpm installs, and upgrade actions are rejected.
@@ -63,16 +63,23 @@ scripts/update.sh 9.5.8    # specific version
 
 The agent version must not be newer than your Fleet Server or Elastic stack.
 
-## Elastic Defend (experimental)
+## Elastic Defend
 
-`services.elastic-agent.defend.enable = true` enables `programs.nix-ld` so the
-unpatched `endpoint-security` binary can find glibc. `endpoint-security` is
-deliberately left out of autoPatchelf, because it copies itself into
-`/opt/Elastic/Endpoint`. This has not been validated yet. Things to look at:
+Set `services.elastic-agent.defend.enable = true`, then add the Elastic Defend
+integration to the agent policy in Fleet. The agent installs Endpoint into
+`/opt/Elastic/Endpoint` and runs it as `ElasticEndpoint.service`. The option
+sets up what Endpoint's installer expects:
 
-- where Endpoint installs its `ElasticEndpoint.service` unit (`/etc/systemd/system`
-  is read-only on NixOS);
-- kernel requirements: eBPF with BTF on kernel 5.10.16 or newer, otherwise tracefs.
+- `programs.nix-ld`, so the unpatched `endpoint-security` binary can find glibc.
+  It is left out of autoPatchelf because it copies itself into `/opt/Elastic/Endpoint`.
+- In the agent's mount namespace, `/etc/systemd/system` is backed by
+  `/run/systemd/system`, so the installer can write its unit. The unit can't be
+  declared in Nix, because the installer refuses to run if it already exists.
+- `/bin/systemctl` adds `--runtime` to `enable`, and `/bin/bash` exists.
+
+The unit lives in `/run`, so it is gone after a reboot. The agent reinstalls
+Endpoint when it starts. `fleet-e2e` covers installation and the reboot.
+The kernel needs eBPF with BTF (5.10.16 or newer), otherwise tracefs.
 
 ## Development
 

@@ -141,10 +141,14 @@ in
     { pkgs, ... }:
     {
       imports = [ self.nixosModules.default ];
-      virtualisation.memorySize = 2048;
-      environment.systemPackages = [ pkgs.curl ];
+      virtualisation.memorySize = 4096;
+      environment.systemPackages = [
+        pkgs.curl
+        pkgs.jq
+      ];
       services.elastic-agent = {
         enable = true;
+        defend.enable = true;
         fleet.url = "http://elastic:8220";
         fleet.insecure = true;
         fleet.enrollmentTokenFile = "/run/fleet-enrollment-token";
@@ -165,6 +169,20 @@ in
 
     def agents():
         return kbn("GET", "/api/fleet/agents?kuery=policy_id:agent-policy")["items"]
+
+    def wait_for_endpoint():
+        try:
+            agent.wait_until_succeeds(
+                "elastic-agent status --output json"
+                " | jq -e '.components[] | select(.id | startswith(\"endpoint\")) | .state == 2'",
+                timeout=long,
+            )
+        finally:
+            print(agent.execute("elastic-agent status --output full")[1])
+            print(agent.execute("systemctl status ElasticEndpoint --no-pager; journalctl -u ElasticEndpoint --no-pager | tail -n 50")[1])
+            print(agent.execute("grep -rhi endpoint /opt/Elastic/Agent/data/logs --include='*.ndjson' | grep -iE 'error|fail|warn' | tail -n 50")[1])
+            print(agent.execute("tail -n 50 /opt/Elastic/Endpoint/state/log/endpoint-*.log")[1])
+        agent.succeed("systemctl is-active ElasticEndpoint.service")
 
     start_all()
 
@@ -249,5 +267,27 @@ in
         after = agent.succeed("readlink -f /proc/$(systemctl show -p MainPID --value elastic-agent)/exe")
         assert before == after and after.startswith("/nix/store/"), (before, after)
         agent.fail("test -e /opt/Elastic/Agent/.installed")
+
+    with subtest("Elastic Defend installs and runs"):
+        endpoint_version = kbn("GET", "/api/fleet/epm/packages/endpoint")["item"]["version"]
+        kbn("POST", "/api/fleet/package_policies", {
+            "name": "defend",
+            "namespace": "default",
+            "policy_ids": ["agent-policy"],
+            "package": {"name": "endpoint", "version": endpoint_version},
+            "inputs": [{
+                "type": "ENDPOINT_INTEGRATION_CONFIG",
+                "enabled": True,
+                "streams": [],
+                "config": {"_config": {"value": {"type": "endpoint", "endpointConfig": {"preset": "EDRComplete"}}}},
+            }],
+        })
+        wait_for_endpoint()
+
+    with subtest("Elastic Defend comes back after a reboot"):
+        # Endpoint's unit lives in /run; the agent must reinstall it.
+        agent.shutdown()
+        agent.start()
+        wait_for_endpoint()
   '';
 }

@@ -1,6 +1,6 @@
 {
-  "version": "9.5.7",
+  "version": "9.5.7+build202611302114",
   "buildHash": "601617",
-  "url": "https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.5.7-linux-x86_64.tar.gz",
-  "hash": "sha512-V9NSsTEUpjR0bO9yG/649E2TR615w6463XpKwqpOMZw5dLjN5oPebWfJgCLfV/1eAdSYWCgnUHcNSbiOuuDqCQ=="
+  "url": "https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.5.7+build202611302114-linux-x86_64.tar.gz",
+  "hash": "sha512-0tPMvsgY5fHMUtrGnYDtrLkbRE+FmrxyqmTAqWmzEx/fDG9n+C+4d7JLyKNvcA/F9sN84AP0bFiwcWhVuohgzg=="
 }
